@@ -7,12 +7,16 @@ on:
     paths:
       - .github/workflows/rebuild-firmware.yml
       - scripts/*firmware*.py
+      - dist/channel.mjs
+      - dist/settings.mjs
       - firmware-research/**
   pull_request:
     branches: [main]
     paths:
       - .github/workflows/rebuild-firmware.yml
       - scripts/*firmware*.py
+      - dist/channel.mjs
+      - dist/settings.mjs
       - firmware-research/**
 
 permissions:
@@ -37,6 +41,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /scripts/
+            /dist/channel.mjs
+            /dist/settings.mjs
             /firmware-research/
             !/firmware-research/module-loader/releases/
 
@@ -47,6 +53,9 @@ jobs:
           version=$(<firmware-research/module-loader/VERSION)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]
           test ! -e firmware-research/module-loader/releases
+          test -f dist/settings.mjs
+          test -f dist/channel.mjs
+          node --version
           echo "release=$version" >> "$GITHUB_OUTPUT"
           echo "Source commit $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           echo "Upstream [melidosian/h9toolbox](https://github.com/melidosian/h9toolbox/tree/$UPSTREAM_SHA) at $UPSTREAM_SHA" >> "$GITHUB_STEP_SUMMARY"

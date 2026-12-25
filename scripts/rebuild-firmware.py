@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Rebuild the Toolbox release from source, without reading release binaries."""
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -85,7 +84,6 @@ def build_variant(release, out, quick, band):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="New directory for just the rebuilt deliverables")
-    parser.add_argument("--jobs", type=int, choices=range(1, 5), default=2)
     args = parser.parse_args()
     release = (LOADER / "VERSION").read_text().strip()
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-rc\.[0-9]+)?", release):
@@ -95,11 +93,12 @@ def main():
     for folder in (LOADER, APRS):
         (folder / "build").mkdir(exist_ok=True)
     run(RESEARCH / "resource-service" / "build.py", "--stage", "bb-s2", *INPUTS)
-    # Preserve the upstream manifest's order regardless of job completion order.
-    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        jobs = [pool.submit(build_variant, release, out, quick, band)
-                for quick in (True, False) for band in (True, False)]
-        builds = [row for job in jobs for row in job.result()]
+    # The upstream menu generators overwrite shared headers. Build in order
+    # to prevent concurrent writes and preserve the release manifest order.
+    builds = []
+    for quick in (True, False):
+        for band in (True, False):
+            builds.extend(build_variant(release, out, quick, band))
     (out / "builds.json").write_text(json.dumps(builds, indent=2) + "\n")
 
 
