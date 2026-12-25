@@ -6663,3 +6663,12 @@ The module occupies 4,390 bytes of the app slot and its package SHA-256 is `1fee
 - Host tests exercise actual KISS dispatch, mode changes, late PTT release, stock opening squelch, expiry at 200 ticks across clock rollover, and restoration. The paired image passed stock-based firmware validation. Actual modem input audio, RF reception, speaker behavior and current draw still need a TD-H9. Compare RC14 and RC15 at SQL 4 with the same timed weak reply, then repeat with 4:1 saver. Keep the separate APRS modem version and RF setup fixed.
 - Release packaging verified all eight RC15 firmware pairs against the package, decoded-image and far-payload hashes in the [release registry](module-loader/releases/0.1.10-rc.15/builds.json). The Full pair matches the original bench hashes above. Of the 27 optional apps, About is the only changed binary from the RC14 catalog. About v1.5 recognizes RC15 and the host tests cover all eight option combinations.
 - For the new report of a white screen exiting the main menu, disassembly of the packaged RC14 Full and local RC15 Full confirms that both select home view 0, restore its callback, and tail-call the native repaint. The displaced-view bug found in v0.1.6 therefore already has its correction in these builds. The screenshot does not identify the installed version, prior app, key timing or whether the display recovered. An LCD-off callback queued during the synchronous menu is a separate timeout hypothesis. There is no on-radio reproduction of this report here.
+
+## 2026-12-25 RC15 reproducibility check
+
+A clean build of all eight RC15 option combinations using the bundled Linux
+JieLi compiler and the pinned 1.0.38 input matched all 48 generated files at
+`melidosian/h9toolbox` commit `1cf62a97f71721b021b58bbb27c0ba0ccf9fd3dc`
+byte for byte. This includes the rebuilt manifest and App Manager catalogue.
+The comparison detected a one-byte change, a truncated far image and missing
+and unexpected app files in a separate test copy. No hardware was involved.

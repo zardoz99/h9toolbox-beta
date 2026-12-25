@@ -1,0 +1,99 @@
+name: Rebuild and verify H9 Toolbox firmware
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'ci/rebuild-rc15']
+    paths:
+      - .github/workflows/rebuild-firmware.yml
+      - scripts/*firmware*.py
+      - firmware-research/**
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/rebuild-firmware.yml
+      - scripts/*firmware*.py
+      - firmware-research/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      # Immutable melidosian/h9toolbox release snapshot, independent of the fork.
+      UPSTREAM_SHA: 1cf62a97f71721b021b58bbb27c0ba0ccf9fd3dc
+    steps:
+      - name: Check out source without the supplied release files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /firmware-research/
+            !/firmware-research/module-loader/releases/
+
+      - name: Identify the source release
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(<firmware-research/module-loader/VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]
+          test ! -e firmware-research/module-loader/releases
+          echo "release=$version" >> "$GITHUB_OUTPUT"
+          echo "Source commit $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "Upstream [melidosian/h9toolbox](https://github.com/melidosian/h9toolbox/tree/$UPSTREAM_SHA) at $UPSTREAM_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify and extract the pinned factory firmware
+        run: |
+          set -euo pipefail
+          for delay in 5 15; do
+            python3 -I firmware-research/setup/fetch_stock.py && exit 0
+            sleep "$delay"
+          done
+          python3 -I firmware-research/setup/fetch_stock.py
+
+      - name: Verify the bundled JieLi compiler and build its runtime
+        run: |
+          set -euo pipefail
+          sh firmware-research/toolchain/jieli/setup.sh
+          docker build --platform linux/amd64 -t h9-jieli firmware-research/toolchain
+          firmware-research/toolchain/h9cc clang --version
+
+      - name: Compile eight main and far pairs and the App Manager catalogue
+        run: python3 -I scripts/rebuild-firmware.py "$RUNNER_TEMP/rebuilt"
+
+      - name: Fetch the original release after compilation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: melidosian/h9toolbox
+          ref: ${{ env.UPSTREAM_SHA }}
+          path: reference
+          persist-credentials: false
+          sparse-checkout: firmware-research/module-loader/releases/${{ steps.version.outputs.release }}
+
+      - name: Validate upstream checksums and compare every byte
+        env:
+          RELEASE: ${{ steps.version.outputs.release }}
+        run: |
+          set -euo pipefail
+          test "$(git -C reference rev-parse HEAD)" = "$UPSTREAM_SHA"
+          cmp firmware-research/module-loader/VERSION reference/firmware-research/module-loader/VERSION
+          python3 -I scripts/verify-firmware-rebuild.py \
+            "reference/firmware-research/module-loader/releases/$RELEASE" \
+            "$RUNNER_TEMP/rebuilt" "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload only the verified rebuild and its checksums
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: h9-toolbox-${{ steps.version.outputs.release }}-verified
+          path: ${{ runner.temp }}/rebuilt/
+          if-no-files-found: error
+          retention-days: 14
