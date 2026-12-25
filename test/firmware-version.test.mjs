@@ -56,10 +56,11 @@ test('the updater retains the pinned v0.1.5 recovery package', async () => {
   assert.equal(BUILD.packageFile, `h9-toolbox-firmware-v${BUILD.version}.fw`);
 });
 
-test('production and staging publish the firmware and catalog pinned by their checkout', async t => {
+test('Pages stays paused while both site builds package the firmware and catalog pinned by their checkout', async t => {
   const versionPath = 'firmware-research/module-loader/VERSION';
   const productionRelease = (await readFile(new URL(versionPath, root), 'utf8')).trim();
-  const workflow = await readFile(new URL('.github/workflows/pages.yml', root), 'utf8');
+  await assert.rejects(stat(new URL('.github/workflows/pages.yml', root)), { code: 'ENOENT' });
+  const workflow = await readFile(new URL('.github/disabled-workflows/pages.yml', root), 'utf8');
   assert.match(workflow, /run: bash scripts\/build-site\.sh/);
   const site = await mkdtemp(join(tmpdir(), 'h9-pages-'));
   t.after(() => rm(site, { recursive: true, force: true }));

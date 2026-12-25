@@ -98,13 +98,14 @@ worker uses a fresh same-origin fetch when online.
 [Static source tree](../../dist)
 · [App Manager cache behavior](../../dist/apps/sw.js)
 
-Production publishes `dist/` from `main` through GitHub Pages. The
+This fork keeps website deployment paused during firmware verification.
+The upstream project publishes `dist/` from `main` through GitHub Pages. The
 `dev` branch stages future releases through Cloudflare Pages. Build scripts
 copy and check the release artifacts, then set the firmware and catalog
 defaults in the generated HTML. The optional encrypted channel share
 Worker lives in `services/channel-share/` and has its own deployment.
 The Programmer can also use self-contained links.
-[Production workflow](../../.github/workflows/pages.yml)
+[Paused Pages workflow](../../.github/disabled-workflows/pages.yml)
 · [Staging script](../../scripts/build-dev-site.sh)
 · [Channel share Worker](../../services/channel-share/README.md)
 · [Build and test](Build-and-Test.md)

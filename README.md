@@ -2,6 +2,12 @@
 
 Free browser tools and custom firmware for the TIDRADIO TD-H9.
 
+> **TD-H9 beta fork — Stage 1.** This fork reproduces **0.1.10-rc.15**
+> for production radios. Compatibility with beta radios is unverified. See the
+> [firmware workflow](https://github.com/zardoz99/h9toolbox-beta/actions/workflows/rebuild-firmware.yml)
+> and [rebuild instructions](firmware-research/setup/README.md#reproduce-the-h9-toolbox-release).
+> The website links below open the original project.
+
 [Open H9 Toolbox](https://h9toolbox.com/) · [Explore the firmware](https://h9toolbox.com/firmware/) · [Bluetooth programmer](https://h9toolbox.com/programmer/) · [App Manager](https://h9toolbox.com/apps/) · [Wiki](wiki/Home.md) · [Changelog](CHANGELOG.md)
 
 ## H9 Toolbox Firmware
@@ -82,7 +88,12 @@ on-radio game catalog.
 
 ## Hosting
 
-GitHub Pages builds `main` with `scripts/build-site.sh` for
+Website publishing is paused in this fork. The unchanged
+[Pages workflow](.github/disabled-workflows/pages.yml) is stored outside
+`.github/workflows/`. Firmware checks upload their results to GitHub Actions
+without deploying the website.
+
+In the upstream project, GitHub Pages builds `main` with `scripts/build-site.sh` for
 [h9toolbox.com](https://h9toolbox.com/). Cloudflare Pages builds `dev` with
 `scripts/build-dev-site.sh` for [dev.h9toolbox.com](https://dev.h9toolbox.com/)
 and records that commit at [`/dev-build.txt`](https://dev.h9toolbox.com/dev-build.txt).
